@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consulta tu número</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --header: #1e293b;
+      --apar-bg: #ffedd5;
+      --apar-fg: #7c2d12;
+      --apar-bd: #fdba74;
+      --vend-bg: #15803d;
+      --vend-fg: #ffffff;
+      --vend-bd: #166534;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: var(--header);
+      color: #fff;
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.4px;
+    }
+
+    .btn-apartar {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1e293b;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-apartar:hover { background: #e2e8f0; }
+
+    .container {
+      max-width: 520px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #94a3b8;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .msg {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .msg.err { color: #991b1b; font-weight: 600; }
+
+    .resultados {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .boleto-item {
+      padding: 12px 8px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1.5px solid transparent;
+    }
+
+    .boleto-item.Apartado {
+      background: var(--apar-bg);
+      color: var(--apar-fg);
+      border-color: var(--apar-bd);
+    }
+
+    .boleto-item.Vendido {
+      background: var(--vend-bg);
+      color: var(--vend-fg);
+      border-color: var(--vend-bd);
+    }
+
+    .boleto-num {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .boleto-estado {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Consulta tu número</h1>
+    <a href="./apartar.html" class="btn-apartar">Apartar Numeros</a>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <form id="consultaForm">
+        <label for="referenciaInput">Nombre o número de teléfono</label>
+        <input
+          id="referenciaInput"
+          type="text"
+          required
+          placeholder="Escribe tu nombre o teléfono"
+        />
+        <button id="btnBuscar" type="submit">Buscar</button>
+      </form>
+
+      <div id="statusMsg" class="msg"></div>
+      <div id="resultadosGrid" class="resultados"></div>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://barymvsmafhllgqfhgbr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JlwJ24gXJMHb25gBWlUDTw_H9aipAOg";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const consultaForm = document.getElementById("consultaForm");
+    const referenciaInput = document.getElementById("referenciaInput");
+    const btnBuscar = document.getElementById("btnBuscar");
+    const statusMsg = document.getElementById("statusMsg");
+    const resultadosGrid = document.getElementById("resultadosGrid");
+
+    consultaForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ref = referenciaInput.value.trim();
+
+      resultadosGrid.innerHTML = "";
+      statusMsg.className = "msg";
+
+      if (ref.length < 3) {
+        statusMsg.className = "msg err";
+        statusMsg.textContent = "Escribe al menos 3 letras o números.";
+        return;
+      }
+
+      btnBuscar.disabled = true;
+      statusMsg.textContent = "Buscando...";
+
+      try {
+        const { data, error } = await sb.rpc("Consultar_Mis_Numeros", {
+          p_busqueda: ref
+        });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          statusMsg.textContent = "No se encontraron numeros con esa referencia.";
+          return;
+        }
+
+        statusMsg.textContent = `Se encontraron ${data.length} boleto(s):`;
+
+        for (const item of data) {
+          const card = document.createElement("div");
+          const estado = item.estado === "Vendido" ? "Vendido" : "Apartado";
+          card.className = `boleto-item ${estado}`;
+
+          const numEl = document.createElement("div");
+          numEl.className = "boleto-num";
+          numEl.textContent = String(item.numero).padStart(3, "0");
+
+          const stEl = document.createElement("div");
+          stEl.className = "boleto-estado";
+          stEl.textContent = estado === "Vendido" ? "Pagado" : "Apartado";
+
+          card.appendChild(numEl);
+          card.appendChild(stEl);
+          resultadosGrid.appendChild(card);
+        }
+      } catch (err) {
+        console.error(err);
+        statusMsg.className = "msg err";
+        statusMsg.textContent = err.message || "Error al consultar los numeros.";
+      } finally {
+        btnBuscar.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

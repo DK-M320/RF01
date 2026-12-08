@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Números Disponibles — Apartar o Pagar</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --header: #1e293b;
+      --disp-bg: #dcfce7;
+      --disp-fg: #14532d;
+      --disp-bd: #86efac;
+      --sel-bg: #1e293b;
+      --sel-fg: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: var(--header);
+      color: #fff;
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 3px 0 0; font-size: 0.85rem; color: #cbd5e1; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-link {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1e293b;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-link:hover { background: #e2e8f0; }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--disp-bg);
+      color: var(--disp-fg);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 18px auto;
+      padding: 0 16px 32px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .selected-box {
+      min-height: 54px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+
+    .random-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .random-bar select {
+      width: 84px;
+      padding: 9px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #94a3b8;
+      font-size: 0.92rem;
+      font-weight: 700;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .btn-random {
+      flex: 1;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="tel"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .choice-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .choice-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: #fff;
+      margin: 0;
+    }
+
+    .choice-card input { width: auto; margin: 0; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    button:hover { opacity: 0.92; }
+
+    .btn-submit {
+      flex: 1;
+      background: #15803d;
+      color: #fff;
+    }
+
+    .btn-clear {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .grid-disponibles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 6px;
+      max-height: 600px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .num-btn {
+      padding: 8px 4px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 7px;
+      border: 1px solid var(--disp-bd);
+      background: var(--disp-bg);
+      color: var(--disp-fg);
+    }
+
+    .num-btn.selected {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+      border-color: var(--sel-bg);
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    .msg.ok { color: #14532d; }
+    .msg.err { color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NÚMEROS DISPONIBLES</h1>
+      <p></p>
+    </div>
+    <div class="header-right">
+      <div id="countBadge" class="badge">Disponibles: 0</div>
+      <a href="./consulta.html" class="btn-link">Consulta Tu Número</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="layout">
+      <aside class="panel">
+        <h2>Tu selección</h2>
+        <div id="selectedList" class="selected-box">Ningún número seleccionado</div>
+
+        <div class="random-bar">
+          <select id="randomCount" aria-label="Cantidad de números al azar">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5" selected>5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+            <option value="16">16</option>
+            <option value="17">17</option>
+            <option value="18">18</option>
+            <option value="19">19</option>
+            <option value="20">20</option>
+          </select>
+          <button id="btnAzar" class="btn-random" type="button">Elegir al azar</button>
+        </div>
+
+        <form id="solicitudForm">
+          <label for="nombreInput">Nombre completo</label>
+          <input id="nombreInput" type="text" required placeholder="Ej. Juan Pérez" />
+
+          <label for="telefonoInput">Teléfono</label>
+          <input id="telefonoInput" type="tel" required placeholder="Ej. 311 123 4567" />
+
+          <label for="partnerInput">Partner (quien te ayudó a apartar)</label>
+          <input id="partnerInput" type="text" placeholder="Nombre del partner (opcional)" />
+
+          <label>Elige una opción</label>
+          <div class="choice-group">
+            <label class="choice-card">
+              <input type="radio" name="accion" value="Apartar" checked />
+              <span>Apartar</span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="accion" value="Pagar" />
+              <span>Pagar</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnEnviar" class="btn-submit" type="submit">Confirmar selección</button>
+            <button id="btnLimpiar" class="btn-clear" type="button">Limpiar</button>
+          </div>
+
+          <div id="formMsg" class="msg"></div>
+        </form>
+      </aside>
+
+      <main class="panel">
+        <div class="toolbar">
+          <h2>DISPONIBLES</h2>
+          <button id="btnRecargar" class="btn-clear" type="button">Actualizar lista</button>
+        </div>
+        <div id="gridDisponibles" class="grid-disponibles"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://barymvsmafhllgqfhgbr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JlwJ24gXJMHb25gBWlUDTw_H9aipAOg";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let disponibles = [];
+    let seleccionados = new Set();
+
+    const gridDisponibles = document.getElementById("gridDisponibles");
+    const selectedList = document.getElementById("selectedList");
+    const randomCount = document.getElementById("randomCount");
+    const btnAzar = document.getElementById("btnAzar");
+    const countBadge = document.getElementById("countBadge");
+    const nombreInput = document.getElementById("nombreInput");
+    const telefonoInput = document.getElementById("telefonoInput");
+    const partnerInput = document.getElementById("partnerInput");
+    const formMsg = document.getElementById("formMsg");
+    const btnEnviar = document.getElementById("btnEnviar");
+
+    function setMsg(texto, tipo = "") {
+      formMsg.className = "msg" + (tipo ? ` ${tipo}` : "");
+      formMsg.textContent = texto;
+    }
+
+    function renderSeleccion() {
+      const ordenados = Array.from(seleccionados).sort();
+      countBadge.textContent = `Disponibles: ${disponibles.length}`;
+      if (ordenados.length === 0) {
+        selectedList.textContent = "Ningún número seleccionado";
+      } else {
+        selectedList.textContent = `${ordenados.length} número(s): ${ordenados.join(", ")}`;
+      }
+    }
+
+    function renderGrid() {
+      gridDisponibles.innerHTML = "";
+      for (const num of disponibles) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = num;
+        btn.className = "num-btn" + (seleccionados.has(num) ? " selected" : "");
+        btn.addEventListener("click", () => {
+          if (seleccionados.has(num)) {
+            seleccionados.delete(num);
+          } else {
+            seleccionados.add(num);
+          }
+          renderSeleccion();
+          renderGrid();
+        });
+        gridDisponibles.appendChild(btn);
+      }
+    }
+
+    btnAzar.addEventListener("click", () => {
+      const cantidad = Math.min(20, Math.max(1, Number(randomCount.value) || 1));
+      const candidatos = disponibles.filter(n => !seleccionados.has(n));
+
+      if (candidatos.length === 0) {
+        setMsg("Ya no hay más números disponibles para agregar al azar.", "err");
+        return;
+      }
+
+      const copia = [...candidatos];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+
+      const tomados = copia.slice(0, cantidad);
+      tomados.forEach(n => seleccionados.add(n));
+
+      renderSeleccion();
+      renderGrid();
+
+      if (tomados.length < cantidad) {
+        setMsg(`Solo había ${tomados.length} número(s) libre(s) disponible(s); se agregaron todos.`, "ok");
+      } else {
+        setMsg(`Se agregaron ${tomados.length} número(s) al azar: ${tomados.sort().join(", ")}.`, "ok");
+      }
+    });
+
+    async function cargarDisponibles() {
+      setMsg("Cargando números disponibles...");
+      try {
+        const { data, error } = await sb
+          .from("boletos_disponibles")
+          .select("numero")
+          .limit(1000);
+
+        if (error) throw error;
+
+        disponibles = (data || []).map(row => String(row.numero).padStart(3, "0"));
+        seleccionados = new Set(Array.from(seleccionados).filter(n => disponibles.includes(n)));
+
+        renderSeleccion();
+        renderGrid();
+        setMsg("");
+      } catch (err) {
+        console.error(err);
+        setMsg(`Error al cargar disponibles: ${err.message || "revisa la vista en Supabase"}`, "err");
+      }
+    }
+
+    document.getElementById("solicitudForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const nums = Array.from(seleccionados).sort();
+      const nombre = nombreInput.value.trim();
+      const telefono = telefonoInput.value.trim();
+      const partner = partnerInput.value.trim();
+      const accion = document.querySelector('input[name="accion"]:checked')?.value || "Apartar";
+
+      if (nums.length === 0) {
+        setMsg("Selecciona al menos un número disponible en la cuadrícula.", "err");
+        return;
+      }
+      if (!nombre || !telefono) {
+        setMsg("Completa tu nombre y teléfono.", "err");
+        return;
+      }
+
+      btnEnviar.disabled = true;
+      setMsg(`Procesando (${accion}) para ${nums.length} número(s)...`);
+
+      try {
+        const { error } = await sb.rpc("solicitar_boletos", {
+          p_numeros: nums,
+          p_nombre: nombre,
+          p_telefono: telefono,
+          p_accion: accion,
+          p_partner: partner
+        });
+
+        if (error) throw error;
+
+        seleccionados.clear();
+        nombreInput.value = "";
+        telefonoInput.value = "";
+        partnerInput.value = "";
+        await cargarDisponibles();
+        setMsg(`Listo: números ${nums.join(", ")} registrados.`, "ok");
+      } catch (err) {
+        console.error(err);
+        setMsg(err.message || "No se pudo completar la solicitud.", "err");
+        await cargarDisponibles();
+      } finally {
+        btnEnviar.disabled = false;
+      }
+    });
+
+    document.getElementById("btnLimpiar").addEventListener("click", () => {
+      seleccionados.clear();
+      renderSeleccion();
+      renderGrid();
+      setMsg("");
+    });
+
+    document.getElementById("btnRecargar").addEventListener("click", cargarDisponibles);
+
+    cargarDisponibles();
+  </script>
+</body>
+</html>

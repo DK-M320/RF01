@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Admin Móvil — RF (000 - 999)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --header: #1e293b;
+      --disp-bg: #dcfce7;
+      --disp-fg: #14532d;
+      --disp-bd: #86efac;
+      --apar-bg: #ffedd5;
+      --apar-fg: #7c2d12;
+      --apar-bd: #fdba74;
+      --vend-bg: #15803d;
+      --vend-fg: #ffffff;
+      --vend-bd: #166534;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--header);
+      color: #fff;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .sync-badge {
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #065f46;
+      color: #d1fae5;
+      border: 1px solid #10b981;
+      white-space: nowrap;
+    }
+
+    .sync-badge.busy {
+      background: #92400e;
+      color: #fef3c7;
+      border-color: #f59e0b;
+    }
+
+    .sync-badge.err {
+      background: #991b1b;
+      color: #fee2e2;
+      border-color: #f87171;
+    }
+
+    .btn-top {
+      min-height: 32px;
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn-export-top {
+      background: #0f766e;
+      color: #fff;
+      border: 1px solid #14b8a6;
+    }
+
+    .btn-logout {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #64748b;
+    }
+
+    .auth-wrap {
+      max-width: 420px;
+      margin: 24px auto;
+      padding: 0 14px;
+    }
+
+    .auth-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .auth-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+    }
+
+    .auth-card p {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .qr-box {
+      text-align: center;
+      background: #f8fafc;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .qr-box img {
+      max-width: 170px;
+      height: auto;
+      display: block;
+      margin: 0 auto 8px;
+    }
+
+    .secret-code {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #334155;
+      word-break: break-all;
+      background: #e2e8f0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .code-input {
+      text-align: center;
+      font-size: 1.4rem !important;
+      font-weight: 800;
+      letter-spacing: 6px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 12px 36px;
+    }
+
+    .hidden { display: none !important; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .kpi.disp { background: var(--disp-bg); border-color: var(--disp-bd); color: var(--disp-fg); }
+    .kpi.apar { background: var(--apar-bg); border-color: var(--apar-bd); color: var(--apar-fg); }
+    .kpi.vend { background: var(--vend-bg); border-color: var(--vend-bd); color: var(--vend-fg); }
+
+    .kpi-label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #94a3b8;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input[readonly] {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    #buscarNumero {
+      background: #fffbeb;
+      border-color: #1e293b;
+      font-weight: 800;
+      font-size: 1.35rem;
+      text-align: center;
+      letter-spacing: 3px;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-bar input {
+      flex: 1;
+    }
+
+    .search-meta {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .results-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .result-item {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .result-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .result-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .result-sub {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .result-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .result-pill.Apartado { background: var(--apar-bg); color: var(--apar-fg); border: 1px solid var(--apar-bd); }
+    .result-pill.Vendido  { background: var(--vend-bg); color: var(--vend-fg); border: 1px solid var(--vend-bd); }
+
+    .estado-banner {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: 1.5px solid transparent;
+    }
+
+    .estado-banner.Disponible { background: var(--disp-bg); color: var(--disp-fg); border-color: var(--disp-bd); }
+    .estado-banner.Apartado   { background: var(--apar-bg); color: var(--apar-fg); border-color: var(--apar-bd); }
+    .estado-banner.Vendido    { background: var(--vend-bg); color: var(--vend-fg); border-color: var(--vend-bd); }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-save {
+      flex: 1;
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .btn-clear {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .filter-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .filter-btn {
+      min-height: 38px;
+      padding: 7px 8px;
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .filter-btn.active {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .grid-1000 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    @media (min-width: 480px) {
+      .grid-1000 { grid-template-columns: repeat(8, 1fr); }
+    }
+
+    .boleto-btn {
+      min-height: 42px;
+      padding: 6px 2px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      text-align: center;
+    }
+
+    .boleto-btn.Disponible { background: var(--disp-bg); color: var(--disp-fg); }
+    .boleto-btn.Apartado   { background: var(--apar-bg); color: var(--apar-fg); }
+    .boleto-btn.Vendido    { background: var(--vend-bg); color: var(--vend-fg); }
+
+    .boleto-btn.selected {
+      outline: 2.5px solid #0f172a;
+      outline-offset: 1px;
+      z-index: 2;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ADMIN MÓVIL — RF</h1>
+      <p>000 - 999 · 2FA activo</p>
+    </div>
+    <div class="header-actions">
+      <div id="syncBadge" class="sync-badge busy">Verificando...</div>
+      <button id="btnExportarCsv" class="btn-top btn-export-top hidden" type="button">Exportar</button>
+      <button id="btnLogout" class="btn-top btn-logout hidden" type="button">Salir</button>
+    </div>
+  </header>
+
+  <div id="loginView" class="auth-wrap">
+    <div class="auth-card">
+      <h2>Iniciar sesión (Paso 1 de 2)</h2>
+      <p>Ingresa tu correo y contraseña de administrador.</p>
+      <form id="loginForm">
+        <label for="loginEmail">Correo electrónico</label>
+        <input id="loginEmail" type="email" required autocomplete="email" placeholder="tu-correo@ejemplo.com" />
+
+        <label for="loginPassword">Contraseña</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" />
+
+        <div class="btn-row">
+          <button class="btn-save" id="btnLogin" type="submit">Continuar</button>
+        </div>
+        <div id="loginMsg" class="status-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="mfaView" class="auth-wrap hidden">
+    <div class="auth-card">
+      <h2 id="mfaTitle">Código 2FA (Paso 2 de 2)</h2>
+      <p id="mfaDesc">Ingresa el código de 6 dígitos de tu app autenticadora.</p>
+
+      <div id="mfaEnrollBox" class="qr-box hidden">
+        <img id="mfaQrImg" alt="Código QR 2FA" />
+        <div style="font-size:0.75rem; color:#475569; margin-bottom:4px;">Clave manual:</div>
+        <div id="mfaSecretText" class="secret-code"></div>
+      </div>
+
+      <form id="mfaForm">
+        <label for="mfaCode">Código de 6 dígitos</label>
+        <input id="mfaCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000" />
+
+        <div class="btn-row">
+          <button class="btn-save" id="btnVerifyMfa" type="submit">Verificar</button>
+          <button class="btn-clear" id="btnCancelMfa" type="button">Cancelar</button>
+        </div>
+        <div id="mfaMsg" class="status-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Total</div>
+        <div class="kpi-val" id="kpiTotal">1,000</div>
+      </div>
+      <div class="kpi disp">
+        <div class="kpi-label">Disponible</div>
+        <div class="kpi-val" id="kpiDisp">0</div>
+      </div>
+      <div class="kpi apar">
+        <div class="kpi-label">Apartado</div>
+        <div class="kpi-val" id="kpiApar">0</div>
+      </div>
+      <div class="kpi vend">
+        <div class="kpi-label">Vendido</div>
+        <div class="kpi-val" id="kpiVend">0</div>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Buscar por nombre, teléfono o partner</h2>
+      <div class="search-bar">
+        <input id="buscarTexto" type="search" placeholder="Ej. Juan, 3312345678 o Partner..." autocomplete="off" />
+        <button class="btn-clear" id="btnLimpiarBusqueda" type="button">Limpiar</button>
+      </div>
+      <div id="searchMeta" class="search-meta">Escribe un nombre, teléfono o partner para filtrar boletos.</div>
+      <div id="searchResults" class="results-list hidden"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Edición rápida</h2>
+
+      <label for="buscarNumero">Número (000 - 999)</label>
+      <input id="buscarNumero" type="text" inputmode="numeric" maxlength="3" placeholder="000" value="000" />
+
+      <div id="estadoBanner" class="estado-banner Disponible">DISPONIBLE</div>
+
+      <label for="campoEstado">Estado</label>
+      <select id="campoEstado">
+        <option value="Disponible">Disponible</option>
+        <option value="Apartado">Apartado</option>
+        <option value="Vendido">Vendido</option>
+      </select>
+
+      <label for="campoComprador">Comprador</label>
+      <input id="campoComprador" type="text" placeholder="Nombre del comprador" />
+
+      <label for="campoTelefono">Teléfono</label>
+      <input id="campoTelefono" type="tel" placeholder="Ej. 33 1234 5678" />
+
+      <label for="campoPartner">Partner</label>
+      <input id="campoPartner" type="text" placeholder="Nombre del partner (opcional)" />
+
+      <label for="campoPago">Pago</label>
+      <select id="campoPago">
+        <option value="Sin pago">Sin pago</option>
+        <option value="Anticipo">Anticipo</option>
+        <option value="Pagado">Pagado</option>
+      </select>
+
+      <label for="campoFechaHora">Fecha y hora de apartado / compra</label>
+      <input id="campoFechaHora" type="text" readonly placeholder="Sin registro" />
+
+      <div class="btn-row">
+        <button class="btn-save" id="btnGuardar" type="button">Guardar</button>
+        <button class="btn-clear" id="btnLiberar" type="button">Liberar</button>
+      </div>
+
+      <div id="statusMsg" class="status-msg"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Números (000 - 999)</h2>
+      <div class="filter-group">
+        <button class="filter-btn active" data-filter="Todos" type="button">Todos</button>
+        <button class="filter-btn" data-filter="Disponible" type="button">Disponibles</button>
+        <button class="filter-btn" data-filter="Apartado" type="button">Apartados</button>
+        <button class="filter-btn" data-filter="Vendido" type="button">Vendidos</button>
+      </div>
+      <div id="gridBoletos" class="grid-1000"></div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://barymvsmafhllgqfhgbr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JlwJ24gXJMHb25gBWlUDTw_H9aipAOg";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let boletos = [];
+    let selectedNum = "000";
+    let activeFilter = "Todos";
+    let currentMfaFactorId = null;
+
+    const syncBadge = document.getElementById("syncBadge");
+    const btnExportarCsv = document.getElementById("btnExportarCsv");
+    const btnLogout = document.getElementById("btnLogout");
+    const loginView = document.getElementById("loginView");
+    const mfaView = document.getElementById("mfaView");
+    const appView = document.getElementById("appView");
+
+    const loginForm = document.getElementById("loginForm");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+    const loginMsg = document.getElementById("loginMsg");
+
+    const mfaTitle = document.getElementById("mfaTitle");
+    const mfaDesc = document.getElementById("mfaDesc");
+    const mfaEnrollBox = document.getElementById("mfaEnrollBox");
+    const mfaQrImg = document.getElementById("mfaQrImg");
+    const mfaSecretText = document.getElementById("mfaSecretText");
+    const mfaForm = document.getElementById("mfaForm");
+    const mfaCode = document.getElementById("mfaCode");
+    const mfaMsg = document.getElementById("mfaMsg");
+
+    const buscarTexto = document.getElementById("buscarTexto");
+    const btnLimpiarBusqueda = document.getElementById("btnLimpiarBusqueda");
+    const searchMeta = document.getElementById("searchMeta");
+    const searchResults = document.getElementById("searchResults");
+
+    const gridBoletos = document.getElementById("gridBoletos");
+    const buscarNumero = document.getElementById("buscarNumero");
+    const estadoBanner = document.getElementById("estadoBanner");
+    const campoEstado = document.getElementById("campoEstado");
+    const campoComprador = document.getElementById("campoComprador");
+    const campoTelefono = document.getElementById("campoTelefono");
+    const campoPartner = document.getElementById("campoPartner");
+    const campoPago = document.getElementById("campoPago");
+    const campoFechaHora = document.getElementById("campoFechaHora");
+    const statusMsg = document.getElementById("statusMsg");
+
+    function setSyncState(state, text) {
+      syncBadge.className = "sync-badge" + (state === "busy" ? " busy" : state === "err" ? " err" : "");
+      syncBadge.textContent = text;
+    }
+
+    function setHeaderAdminVisible(visible) {
+      btnExportarCsv.classList.toggle("hidden", !visible);
+      btnLogout.classList.toggle("hidden", !visible);
+    }
+
+    async function evaluarAcceso(session) {
+      if (!session) {
+        appView.classList.add("hidden");
+        mfaView.classList.add("hidden");
+        setHeaderAdminVisible(false);
+        loginView.classList.remove("hidden");
+        setSyncState("busy", "● Cerrado");
+        return;
+      }
+
+      try {
+        const { data: aalData, error: aalError } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalError) throw aalError;
+
+        if (aalData.currentLevel === "aal2") {
+          loginView.classList.add("hidden");
+          mfaView.classList.add("hidden");
+          appView.classList.remove("hidden");
+          setHeaderAdminVisible(true);
+          cargarBoletos();
+          return;
+        }
+
+        loginView.classList.add("hidden");
+        appView.classList.add("hidden");
+        setHeaderAdminVisible(false);
+        btnLogout.classList.remove("hidden");
+        mfaView.classList.remove("hidden");
+        mfaCode.value = "";
+        mfaMsg.textContent = "";
+        setSyncState("busy", "● 2FA");
+
+        const { data: factorsData, error: factorsError } = await sb.auth.mfa.listFactors();
+        if (factorsError) throw factorsError;
+
+        const verifiedTotp = (factorsData.totp || []).find(f => f.status === "verified");
+
+        if (verifiedTotp) {
+          currentMfaFactorId = verifiedTotp.id;
+          mfaTitle.textContent = "Código 2FA (Paso 2 de 2)";
+          mfaDesc.textContent = "Escribe el código de 6 dígitos de tu app autenticadora.";
+          mfaEnrollBox.classList.add("hidden");
+        } else {
+          const unverified = (factorsData.all || []).filter(f => f.status === "unverified");
+          for (const uf of unverified) {
+            await sb.auth.mfa.unenroll({ factorId: uf.id });
+          }
+
+          const { data: enrollData, error: enrollError } = await sb.auth.mfa.enroll({
+            factorType: "totp",
+            friendlyName: "Celular Admin Rifa"
+          });
+          if (enrollError) throw enrollError;
+
+          currentMfaFactorId = enrollData.id;
+          mfaTitle.textContent = "Vincular 2FA en este celular";
+          mfaDesc.textContent = "Escanea el QR o copia la clave en tu app autenticadora y escribe el código de 6 dígitos.";
+          mfaQrImg.src = enrollData.totp.qr_code;
+          mfaSecretText.textContent = enrollData.totp.secret;
+          mfaEnrollBox.classList.remove("hidden");
+        }
+
+        mfaCode.focus();
+      } catch (err) {
+        console.error(err);
+        mfaMsg.textContent = `Error 2FA: ${err.message || "revisa configuración MFA"}`;
+      }
+    }
+
+    function normalizeEstado(val) {
+      if (!val) return "Disponible";
+      const clean = String(val).trim().toLowerCase();
+      if (clean.startsWith("vend") || clean.startsWith("pag")) return "Vendido";
+      if (clean.startsWith("apar")) return "Apartado";
+      return "Disponible";
+    }
+
+    function formatNum(raw) {
+      const digits = String(raw || "").replace(/\D/g, "").slice(0, 3);
+      if (!digits) return "";
+      return digits.padStart(3, "0");
+    }
+
+    function normalizarTexto(val) {
+      return String(val ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
+    function normalizarTelefono(val) {
+      return String(val ?? "").replace(/\D/g, "");
+    }
+
+    function formatearFechaHora(isoString) {
+      if (!isoString) return "Sin registro";
+      const fecha = new Date(isoString);
+      if (Number.isNaN(fecha.getTime())) return "Sin registro";
+      return fecha.toLocaleString("es-MX", {
+        timeZone: "America/Mazatlan",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+    }
+
+    function renderBusqueda() {
+      const rawQuery = buscarTexto.value.trim();
+      const qTexto = normalizarTexto(rawQuery);
+      const qTel = normalizarTelefono(rawQuery);
+
+      if (!qTexto) {
+        searchMeta.textContent = "Escribe un nombre, teléfono o partner para filtrar boletos.";
+        searchResults.innerHTML = "";
+        searchResults.classList.add("hidden");
+        return;
+      }
+
+      const matches = boletos.filter(b => {
+        if (b.estado === "Disponible" && !b.comprador && !b.telefono && !b.partner) {
+          return false;
+        }
+        const matchNombre = normalizarTexto(b.comprador).includes(qTexto);
+        const matchPartner = normalizarTexto(b.partner).includes(qTexto);
+        const matchTelTexto = normalizarTexto(b.telefono).includes(qTexto);
+        const matchTelDigitos = qTel.length >= 3 && normalizarTelefono(b.telefono).includes(qTel);
+        return matchNombre || matchPartner || matchTelTexto || matchTelDigitos;
+      });
+
+      searchResults.innerHTML = "";
+      searchResults.classList.remove("hidden");
+
+      if (matches.length === 0) {
+        searchMeta.textContent = `Sin coincidencias para "${rawQuery}".`;
+        return;
+      }
+
+      searchMeta.textContent = `Coincidencias encontradas: ${matches.length} (toca uno para editar)`;
+
+      for (const b of matches.slice(0, 40)) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "result-item";
+
+        const main = document.createElement("div");
+        main.className = "result-main";
+
+        const title = document.createElement("div");
+        title.className = "result-title";
+        title.textContent = `#${b.numero} · ${b.comprador || "Sin nombre"}`;
+
+        const sub = document.createElement("div");
+        const partes = [];
+        if (b.telefono) partes.push(`Tel: ${b.telefono}`);
+        if (b.partner) partes.push(`Partner: ${b.partner}`);
+        if (b.pago && b.pago !== "Sin pago") partes.push(`Pago: ${b.pago}`);
+        if (b.actualizado_en) partes.push(formatearFechaHora(b.actualizado_en));
+        sub.className = "result-sub";
+        sub.textContent = partes.join(" · ") || "Sin detalles adicionales";
+
+        main.appendChild(title);
+        main.appendChild(sub);
+
+        const pill = document.createElement("span");
+        pill.className = `result-pill ${b.estado}`;
+        pill.textContent = b.estado.toUpperCase();
+
+        item.appendChild(main);
+        item.appendChild(pill);
+
+        item.addEventListener("click", () => {
+          selectedNum = b.numero;
+          buscarNumero.value = b.numero;
+          cargarFormulario(b.numero);
+          renderGrid();
+          buscarNumero.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        searchResults.appendChild(item);
+      }
+
+      if (matches.length > 40) {
+        const aviso = document.createElement("div");
+        aviso.className = "search-meta";
+        aviso.textContent = `Mostrando los primeros 40 de ${matches.length} resultados.`;
+        searchResults.appendChild(aviso);
+      }
+    }
+
+    function escaparCsv(valor) {
+      const texto = String(valor ?? "");
+      return `"${texto.replace(/"/g, '""')}"`;
+    }
+
+    function exportarTodoCsv() {
+      if (!boletos || boletos.length === 0) {
+        statusMsg.textContent = "No hay información de boletos cargada para exportar.";
+        return;
+      }
+
+      const encabezados = [
+        "Numero",
+        "Estado",
+        "Comprador",
+        "Telefono",
+        "Partner",
+        "Pago",
+        "Fecha y hora (America/Mazatlan)"
+      ];
+
+      const filasCsv = boletos.map(b => [
+        escaparCsv(b.numero),
+        escaparCsv(b.estado),
+        escaparCsv(b.comprador),
+        escaparCsv(b.telefono),
+        escaparCsv(b.partner),
+        escaparCsv(b.pago || "Sin pago"),
+        escaparCsv(b.estado !== "Disponible" && b.actualizado_en ? formatearFechaHora(b.actualizado_en) : "Sin registro")
+      ].join(","));
+
+      const contenidoCsv = "\uFEFF" + [encabezados.map(escaparCsv).join(","), ...filasCsv].join("\r\n");
+      const blob = new Blob([contenidoCsv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const fechaHoy = new Date().toLocaleDateString("en-CA", {
+        timeZone: "America/Mazatlan"
+      });
+
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = `boletos_completo_000_999_${fechaHoy}.csv`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+      URL.revokeObjectURL(url);
+
+      statusMsg.textContent = `CSV exportado con toda la información (${boletos.length} boletos).`;
+    }
+
+    async function cargarBoletos() {
+      setSyncState("busy", "● Sincronizando...");
+      try {
+        const { data, error } = await sb
+          .from("boletos")
+          .select("numero,estado,comprador,telefono,partner,pago,actualizado_en")
+          .order("numero", { ascending: true })
+          .limit(1000);
+
+        if (error) throw error;
+
+        const map = new Map();
+        (data || []).forEach(item => {
+          const num = String(item.numero).padStart(3, "0");
+          map.set(num, {
+            numero: num,
+            estado: normalizeEstado(item.estado),
+            comprador: item.comprador ?? "",
+            telefono: item.telefono ?? "",
+            partner: item.partner ?? "",
+            pago: item.pago || "Sin pago",
+            actualizado_en: item.actualizado_en ?? null
+          });
+        });
+
+        boletos = [];
+        for (let i = 0; i < 1000; i++) {
+          const num = String(i).padStart(3, "0");
+          boletos.push(map.get(num) || {
+            numero: num,
+            estado: "Disponible",
+            comprador: "",
+            telefono: "",
+            partner: "",
+            pago: "Sin pago",
+            actualizado_en: null
+          });
+        }
+
+        renderKPIs();
+        renderGrid();
+        renderBusqueda();
+        cargarFormulario(selectedNum);
+        setSyncState("ok", "● Listo");
+        statusMsg.textContent = "";
+      } catch (err) {
+        console.error(err);
+        setSyncState("err", "● Error");
+        statusMsg.textContent = `Error al cargar: ${err.message || "revisa conexión"}`;
+      }
+    }
+
+    function renderKPIs() {
+      let disp = 0, apar = 0, vend = 0;
+      for (const b of boletos) {
+        if (b.estado === "Vendido") vend++;
+        else if (b.estado === "Apartado") apar++;
+        else disp++;
+      }
+      document.getElementById("kpiDisp").textContent = disp;
+      document.getElementById("kpiApar").textContent = apar;
+      document.getElementById("kpiVend").textContent = vend;
+    }
+
+    function renderGrid() {
+      gridBoletos.innerHTML = "";
+      const filtered = activeFilter === "Todos"
+        ? boletos
+        : boletos.filter(b => b.estado === activeFilter);
+
+      for (const b of filtered) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `boleto-btn ${b.estado}` + (b.numero === selectedNum ? " selected" : "");
+        btn.textContent = b.numero;
+        btn.addEventListener("click", () => {
+          selectedNum = b.numero;
+          buscarNumero.value = b.numero;
+          cargarFormulario(b.numero);
+          renderGrid();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        gridBoletos.appendChild(btn);
+      }
+    }
+
+    function cargarFormulario(num) {
+      const b = boletos.find(x => x.numero === num);
+      if (!b) {
+        estadoBanner.className = "estado-banner Disponible";
+        estadoBanner.textContent = "NÚMERO NO VÁLIDO";
+        campoFechaHora.value = "Sin registro";
+        return;
+      }
+      selectedNum = b.numero;
+      campoEstado.value = b.estado;
+      campoComprador.value = b.comprador;
+      campoTelefono.value = b.telefono;
+      campoPartner.value = b.partner;
+      campoPago.value = b.pago || "Sin pago";
+      campoFechaHora.value = b.estado === "Disponible" ? "Sin registro" : formatearFechaHora(b.actualizado_en);
+
+      estadoBanner.className = `estado-banner ${b.estado}`;
+      estadoBanner.textContent = b.estado === "Vendido" ? "VENDIDO (PAGADO)" : b.estado.toUpperCase();
+    }
+
+    async function guardarBoleto(liberar = false) {
+      const num = formatNum(buscarNumero.value);
+      if (!num || Number(num) < 0 || Number(num) > 999) {
+        statusMsg.textContent = "Escribe un número del 000 al 999.";
+        return;
+      }
+
+      const ahoraIso = new Date().toISOString();
+      const payload = liberar
+        ? {
+            estado: "Disponible",
+            comprador: "",
+            telefono: "",
+            partner: "",
+            pago: "Sin pago",
+            actualizado_en: null
+          }
+        : {
+            estado: normalizeEstado(campoEstado.value),
+            comprador: campoComprador.value.trim(),
+            telefono: campoTelefono.value.trim(),
+            partner: campoPartner.value.trim(),
+            pago: campoPago.value,
+            actualizado_en: ahoraIso
+          };
+
+      setSyncState("busy", "● Guardando...");
+      statusMsg.textContent = `Guardando ${num}...`;
+
+      try {
+        const { error } = await sb
+          .from("boletos")
+          .update(payload)
+          .eq("numero", num);
+
+        if (error) throw error;
+
+        const idx = boletos.findIndex(x => x.numero === num);
+        if (idx !== -1) {
+          boletos[idx] = { numero: num, ...payload };
+        }
+        selectedNum = num;
+        renderKPIs();
+        renderGrid();
+        renderBusqueda();
+        cargarFormulario(num);
+        setSyncState("ok", "● Listo");
+        statusMsg.textContent = `Boleto ${num} guardado (${payload.estado}).`;
+      } catch (err) {
+        console.error(err);
+        setSyncState("err", "● Error");
+        statusMsg.textContent = `No se pudo guardar: ${err.message || "revisa permisos"}`;
+      }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.textContent = "Verificando...";
+      try {
+        const { error } = await sb.auth.signInWithPassword({
+          email: loginEmail.value.trim(),
+          password: loginPassword.value
+        });
+        if (error) throw error;
+        loginMsg.textContent = "";
+      } catch (err) {
+        loginMsg.textContent = `Error: ${err.message || "revisa correo y contraseña"}`;
+      }
+    });
+
+    mfaForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = mfaCode.value.replace(/\D/g, "");
+      if (code.length !== 6 || !currentMfaFactorId) {
+        mfaMsg.textContent = "Ingresa los 6 dígitos.";
+        return;
+      }
+
+      mfaMsg.textContent = "Validando código...";
+      try {
+        const { data: challengeData, error: challengeError } = await sb.auth.mfa.challenge({
+          factorId: currentMfaFactorId
+        });
+        if (challengeError) throw challengeError;
+
+        const { error: verifyError } = await sb.auth.mfa.verify({
+          factorId: currentMfaFactorId,
+          challengeId: challengeData.id,
+          code
+        });
+        if (verifyError) throw verifyError;
+
+        mfaMsg.textContent = "";
+        const { data } = await sb.auth.getSession();
+        await evaluarAcceso(data.session);
+      } catch (err) {
+        mfaMsg.textContent = `Código inválido: ${err.message || "intenta de nuevo"}`;
+      }
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      await sb.auth.signOut();
+    });
+
+    document.getElementById("btnCancelMfa").addEventListener("click", async () => {
+      await sb.auth.signOut();
+    });
+
+    buscarTexto.addEventListener("input", renderBusqueda);
+
+    btnLimpiarBusqueda.addEventListener("click", () => {
+      buscarTexto.value = "";
+      renderBusqueda();
+      buscarTexto.focus();
+    });
+
+    buscarNumero.addEventListener("input", () => {
+      const cleaned = buscarNumero.value.replace(/\D/g, "").slice(0, 3);
+      buscarNumero.value = cleaned;
+      if (cleaned.length === 3) {
+        cargarFormulario(cleaned);
+        renderGrid();
+      }
+    });
+
+    campoEstado.addEventListener("change", () => {
+      const st = normalizeEstado(campoEstado.value);
+      estadoBanner.className = `estado-banner ${st}`;
+      estadoBanner.textContent = st === "Vendido" ? "VENDIDO (PAGADO)" : st.toUpperCase();
+    });
+
+    document.getElementById("btnGuardar").addEventListener("click", () => guardarBoleto(false));
+    document.getElementById("btnLiberar").addEventListener("click", () => guardarBoleto(true));
+    btnExportarCsv.addEventListener("click", exportarTodoCsv);
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderGrid();
+      });
+    });
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      evaluarAcceso(session);
+    });
+
+    sb.auth.getSession().then(({ data }) => {
+      evaluarAcceso(data.session);
+    });
+  </script>
+</body>
+</html>
